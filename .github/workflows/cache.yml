@@ -2,11 +2,10 @@
 # at https://cache.serveur-ia.fr) so consumers substitute the binary instead of
 # compiling this crate.
 #
-# The store path is pinned by THIS repo's flake.lock, so it only changes when
-# umamurl itself is updated — a consumer bumping its own nixpkgs never
-# invalidates it. That only holds while the consumer does not `follows` our
-# nixpkgs input; doing so re-hashes the derivation and forces a from-source
-# build.
+# The store path is pinned by THIS repo's flake.lock, so the cache only serves
+# consumers that keep that lock (a flake without `follows`). ai-server follows
+# its own nixpkgs and builds and caches umamurl itself, so it never asks for
+# this path.
 #
 # Pull requests build but never push: the R2 credentials are only used on
 # pushes to main. GitHub already withholds secrets from fork PRs — the explicit
@@ -28,6 +27,13 @@ jobs:
       - uses: cachix/install-nix-action@v31
         with:
           nix_path: nixpkgs=channel:nixos-unstable
+
+      # Reports a nixpkgs pin older than 30 days or on an unmaintained branch,
+      # in the job summary. A warning, never a failure: the monthly
+      # update-flake-lock.yml is what fixes it.
+      - uses: DeterminateSystems/flake-checker-action@v14
+        with:
+          send-statistics: false
 
       - name: Build
         id: build

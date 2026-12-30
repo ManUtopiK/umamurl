@@ -1,0 +1,53 @@
+# Bumps flake.lock once a month and merges the bump once CI is green.
+#
+# Nothing else moves this lock: ai-server consumes the flake with
+# `inputs.nixpkgs.follows`, so it never reads it, and the lock only decides
+# what the release binaries and the caches are built from. Left alone it sat on
+# the same nixpkgs for months, shipping static binaries with that age of musl
+# and Rust toolchain.
+#
+# Setup, once:
+#   - secret FLAKE_UPDATE_TOKEN: a fine-grained personal access token limited
+#     to this repository, with "Contents: read and write" and "Pull requests:
+#     read and write". The default GITHUB_TOKEN would open the PR, but a PR
+#     opened by it triggers no `pull_request` workflow: CI would never run and
+#     auto-merge would wait forever.
+#   - Settings > General > "Allow auto-merge".
+#   - A ruleset (or branch protection) on main requiring the status checks
+#     `build` (Build and cache) and `test` (Tests). Without a required check, auto-merge
+#     merges at once, before CI has said anything.
+
+name: Update flake.lock
+
+on:
+  schedule:
+    - cron: "0 4 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: cachix/install-nix-action@v31
+
+      - name: Update flake.lock
+        id: update
+        uses: DeterminateSystems/update-flake-lock@v29
+        with:
+          token: ${{ secrets.FLAKE_UPDATE_TOKEN }}
+          commit-msg: "chore(nix): update flake.lock"
+          pr-title: "chore(nix): update flake.lock"
+          pr-labels: dependencies
+
+      # Squash-merges once the required checks pass; a red build leaves the PR
+      # open for a human. Skipped when the lock did not move (no PR).
+      - name: Enable auto-merge
+        if: steps.update.outputs.pull-request-number != ''
+        env:
+          GH_TOKEN: ${{ secrets.FLAKE_UPDATE_TOKEN }}
+        run: gh pr merge --auto --squash "${{ steps.update.outputs.pull-request-number }}" --repo "$GITHUB_REPOSITORY"
