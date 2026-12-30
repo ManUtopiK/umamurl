@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-30
+
+### Added
+
+- Each GitHub release ships one archive per architecture (Linux x86_64 and
+  aarch64) with the static binary and its resources, to run without Nix. They
+  come from the new `portable` flake package, which reads `./resources/` from
+  the working directory; `default` is unchanged.
+
+### Fixed
+
+- The static Nix build works with nixpkgs from 2026-11-21 on, whose cargo hook
+  made `-sys` crates link system libraries the static build does not have.
+
+### Changed
+
+- flake.lock moves to the 2026-12-30 nixos-unstable (from 2026-08-17).
+- flake.lock is now updated monthly by CI, and the build reports a nixpkgs pin
+  older than 30 days.
+
 ## [1.1.0] - 2026-10-07
 
 ### Changed
@@ -53,6 +73,7 @@ First version, not tagged at the time.
 - Built-in Umami analytics: each redirect sends an event to an Umami instance.
 - Nix flake, with prebuilt binaries published to `cache.serveur-ia.fr`.
 
-[Unreleased]: https://github.com/ManUtopiK/umamurl/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/ManUtopiK/umamurl/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/ManUtopiK/umamurl/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/ManUtopiK/umamurl/compare/51a5ea4...v1.1.0
 [1.0.0]: https://github.com/ManUtopiK/umamurl/tree/51a5ea4
